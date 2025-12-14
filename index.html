@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ne">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>अन्तर्राष्ट्रिय र सार्क सम्बन्धी — सारांश</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const {useEffect, useState} = React;
+
+      function App(){
+        const [data, setData] = useState(null);
+        const [query, setQuery] = useState('');
+
+        useEffect(()=>{
+          fetch('data.json')
+            .then(r=>r.json())
+            .then(setData)
+            .catch(err=>console.error('data.json load error', err));
+        },[]);
+
+        if(!data) return <div className="container"><h2>लोड हुँदैछ...</h2></div>;
+
+        const filtered = data.sections.filter(s=>{
+          const text = (s.heading + ' ' + (s.content||'') + ' ' + JSON.stringify(s.items||s.agencies||'')).toLowerCase();
+          return text.includes(query.trim().toLowerCase());
+        });
+
+        return (
+          <div className="container">
+            <header>
+              <h1>{data.title}</h1>
+              <p className="muted">Updated: {data.updated} — छान्नका लागि खोजी गर्नुहोस्</p>
+              <input placeholder="खोजी... (शिर्षक वा सामग्री)" value={query} onChange={e=>setQuery(e.target.value)} />
+            </header>
+
+            <main>
+              {filtered.map(section=> (
+                <section key={section.id} className="card">
+                  <h2>{section.heading}</h2>
+                  {section.content && Array.isArray(section.content) && (
+                    <ul>
+                      {section.content.map((p,i)=>(<li key={i}>{p}</li>))}
+                    </ul>
+                  )}
+                  {section.items && (
+                    <ul>{section.items.map((it,i)=>(<li key={i}>{it}</li>))}</ul>
+                  )}
+                  {section.agencies && (
+                    <ul>{section.agencies.map((a,i)=>(<li key={i}>{a.name} — {a.established} — {a.hq}</li>))}</ul>
+                  )}
+                </section>
+              ))}
+            </main>
+
+            <footer>
+              <small>यो पृष्ठले मूल पाठलाई संक्षेपित JSON मा रूपान्तरित गरी देखाउँछ। थप सम्पादन चाहनुहुन्छ भने मलाई भन्नुहोस्।</small>
+            </footer>
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+    </script>
+  </body>
+</html>
